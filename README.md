@@ -8,7 +8,7 @@ Data is stored in memory (arrays in services), with no persistent database.
 ## Student Info
 - **Name:** Natália Carvalho de Pinho Joaquim
 - **Student number:** 219
-- **Repository:** https://github.com/your-repo
+- **Repository:** https://github.com/natipinho/M5Projeto
 
 ---
 

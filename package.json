@@ -1,0 +1,25 @@
+{
+  "name": "projeto-m5",
+  "version": "1.0.0",
+  "description": "A simple API built with Node.js + Express to manage users, tasks, tags and comments.\r Data is stored in memory (arrays in services), with no persistent database.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/natipinho/M5Projeto.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/natipinho/M5Projeto/issues"
+  },
+  "homepage": "https://github.com/natipinho/M5Projeto#readme",
+  "dependencies": {
+    "express": "^5.2.1"
+  }
+}

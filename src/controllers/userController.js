@@ -25,7 +25,8 @@ export const updateUsers = (req, res) => {
   if (active !== undefined && typeof active !== "boolean") {
     return res.status(400).json({ error: "Active status must be a boolean." });
   }
-
+  //criação de middleware para verificação e aplicar ao createUsers
+  
   const user = userService.updateUsers(req.params.id, req.body);
   res.json(user);
 };

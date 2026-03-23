@@ -7,7 +7,7 @@ export let users = [
 ];
 
 //variable for automatic id increment
-let userCountId = 6
+let userCountId = 6;
 
 //gets users, sorts them A-Z or Z-A, searches users by 
 export const getAllUsers = ({ sort, search } = {}) => {
@@ -42,7 +42,7 @@ export const createUsers = (data) => {
 
 //update users by name, email and/or active status
 export const updateUsers = (userId, data) => {
-  const user = users.find((u) => u.id == userId);
+  const user = users.find((u) => u.id == userId); // pode ser = req.user 
   user.name = data.name ?? user.name;
   user.email = data.email ?? user.email;
   user.active = data.active ?? user.active;

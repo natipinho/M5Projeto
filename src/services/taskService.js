@@ -1,52 +1,6 @@
 //import service from Tags
 import { tags } from "./tagService.js";
-
-//tasks array
-export let tasks = [
-  {
-    id: 1,
-    title: "Design landing page mockup",
-    category: "Design",
-    done: true,
-    ownerName: "Alice",
-    conclusionDate: "2026-03-10",
-  },
-  {
-    id: 2,
-    title: "Set up project repository",
-    category: "DevOps",
-    done: true,
-    ownerName: "Bob",
-    conclusionDate: "2026-03-11",
-  },
-  {
-    id: 3,
-    title: "Write API documentation",
-    category: "Documentation",
-    done: false,
-    ownerName: "Carol",
-    conclusionDate: "2026-03-18",
-  },
-  {
-    id: 4,
-    title: "Implement user authentication",
-    category: "Backend",
-    done: false,
-    ownerName: "David",
-    conclusionDate: "2026-03-20",
-  },
-  {
-    id: 5,
-    title: "Fix navigation bug on mobile",
-    category: "Frontend",
-    done: true,
-    ownerName: "Eve",
-    conclusionDate: "2026-03-12",
-  },
-];
-
-//variable for automatic id increment
-let taskCountId = 6;
+import { db }from "../db.js";
 
 //task-tag association array
 let taskTags = [{ id: 1, taskId: 2, tagId: 1 }];
@@ -54,8 +8,13 @@ let taskTags = [{ id: 1, taskId: 2, tagId: 1 }];
 //variable for automatic id increment
 let taskTagsId = 2;
 
+export const getAllTasks = async () => {
+  const [rows] = await db.query("SELECT * FROM tasks");
+  return rows
+}
+
 //gets tasks, sorts them A-Z or Z-A, searches tasks by title
-export const getAllTasks = ({ sort, search } = {}) => {
+export const getAllTaskss = ({ sort, search } = {}) => {
   let result = [...tasks];
 
   if (sort === "asc") {

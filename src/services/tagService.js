@@ -1,41 +1,40 @@
 //import service
+import db from "../db.js";
 import { removeTaskTagsByTagId } from "./taskService.js";
 
-//tags array
-export let tags = [
-    {id: 1, name: "frontend"},
-    {id: 2, name: "backend"},
-]
 
-//variable for automatic id increment
-let tagCountId = 3;
 
+//service ENDPOINTS: GET /tags
 //gets array of tags
-export const getAllTags = () => {
-    return tags
+export const getAllTags = async () => {
+  const [rows] = await db.query(
+  "SELECT * FROM tags")  
+  return rows;
 };
 
+
+//service ENDPOINTS: POST /tags
 //creates a new tag
-export const postTag = (data) => {
-  if (!data.name || data.name.trim().length < 3) {
-    return { error: "Invalid name. Names must be longer than 3 characters. " };
-  }  
-      const tag = {
-        id: tagCountId++,
-        name: data.name,
-      };
+export const postTag = async (data) => {
+const [queryResult] = await db.query (
+  "INSERT INTO tags (name) VALUES (?)",
+[data.name]
+);
 
-        tags.push(tag);
-        return tag;
-      };
+const [rows] = await db.query ("SELECT * FROM tags WHERE id = ?", 
+  [queryResult.insertId]
+);
 
-//deletes a tag
-export const deleteTag = (tagId) => {
-  const tag = tags.find((t) => t.id == tagId);
-  if (!tag) return { error: "Tag not found." };
+return rows[0];
+};
 
-  tags = tags.filter((t) => t.id != tagId);
-  removeTaskTagsByTagId(tagId); //remove tags associations
 
-  return tag;
+//service ENDPOINTS: DELETE /tags/:id
+//deletes a tag and removes all its associations with tasks
+export const deleteTag = async (tagId) => {
+  await removeTaskTagsByTagId(tagId)
+  const [queryResult] = await db.query ("DELETE FROM tags WHERE id=?",
+    [tagId]
+  );
+  return queryResult
 };

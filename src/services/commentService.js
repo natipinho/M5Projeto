@@ -1,59 +1,49 @@
-//import arrays
-import { users } from "./userService.js";
-import { tasks } from "./taskService.js";
-
-//comments array and auto-increment id counter
-let comments = [];
-let commentId = 1;
+//import database
+import db from "../db.js";
 
 //get comments from a task, optionally sorted by date
-export const getComment = (taskId, sort) => {
-  const result = comments.filter((c) => c.taskId == taskId);
-  if (sort == "newest") {
-    result.sort((a, b) => new Date(b.creationDate) - new Date(a.creationDate));
-  } else if (sort == "oldest") {
-    result.sort((a, b) => new Date(a.creationDate) - new Date(b.creationDate));
+export const getComment = async ({taskId, sort} = {}) => {
+  let query = 'SELECT * FROM comments WHERE task_id=?';
+  const params = [taskId];
+
+  if (sort === "oldest") {
+    query += " ORDER BY creation_date ASC";
+  } else if (sort === "newest") {
+    query += " ORDER BY creation_date DESC";
   }
-  return result;
+  const [rows] = await db.query(query, params);
+  return rows;
 };
 
+//service ENDPOINTS: POST /comment/:id
 //posts a new comment
-export const postComment = (taskId, userId, content) => {
-  const task = tasks.find((u) => u.id == taskId);
+export const postComment = async (taskId, userId, content) => {
+   const [queryResult] = await db.query(
+    "INSERT INTO comments (task_id, user_id, content) VALUES (?, ?, ?)",
+    [taskId, userId, content],
+   );
 
-  if (!task) {
-    return { error: "Task not found" };
-  }
+   const [rows] = await db.query("SELECT * FROM comments WHERE id = ?", [
+    queryResult.insertId,
+  ]);
 
-  const user = users.find((u) => u.id == userId);
-
-  if (!user) {
-    return { error: "User not found" };
-  }
-
-  const comment = {
-    id: commentId++,
-    taskId: parseInt(taskId),
-    userId: parseInt(userId),
-    content: content,
-    resolved: false,
-    creationDate: new Date(),
-  };
-
-  comments.push(comment);
-  return comment;
+  return rows[0];
 };
+
 
 //update comment content and/or pending status
-export const updateComment = (id, data) => {
-  const comment = comments.find((c) => c.id == id);
+export const updateComment = async (id, data) => {
+await db.query (
+      "UPDATE comments SET content=?, resolved=? WHERE id = ?",
+      [data.content, data.resolved, id],
+);
+  const [rows] = await db.query("SELECT * FROM comments WHERE id = ?", [id]);
+  return rows[0];
+};
 
-  if (!comment) {
-    return { error: "Comment not found" };
-  }
-
-  comment.content = data.content ?? comment.content;
-  comment.resolved = data.resolved ?? comment.resolved;
-
-  return comment;
+//service ENDPOINTS: DELETE /tasks/:id/comments/:commentId
+//deletes a comment
+export const deleteComment = async (commentId) => {
+  const [result] = await db.query("DELETE FROM comments WHERE id = ?", [commentId]);
+  return result;
 };

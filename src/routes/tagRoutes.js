@@ -11,7 +11,7 @@ const router = express.Router()
 //tag routes
 router.get ("/", tagController.getAllTags)
 router.post("/", tagController.postTag);
-router.delete("/:id", tagController.deleteTag);
+router.delete("/:id", tagController.deleteTags);
 
 //route to list all tasks of a tag
 router.get("/:id/tasks", taskController.listTasksOfTag);

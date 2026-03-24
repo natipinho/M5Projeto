@@ -1,126 +1,141 @@
-//import service from Tags
-import { tags } from "./tagService.js";
-import { db }from "../db.js";
+//import database
+import db from "../db.js";
 
-//task-tag association array
-let taskTags = [{ id: 1, taskId: 2, tagId: 1 }];
-
-//variable for automatic id increment
-let taskTagsId = 2;
-
-export const getAllTasks = async () => {
-  const [rows] = await db.query("SELECT * FROM tasks");
-  return rows
-}
-
-//gets tasks, sorts them A-Z or Z-A, searches tasks by title
-export const getAllTaskss = ({ sort, search } = {}) => {
-  let result = [...tasks];
-
-  if (sort === "asc") {
-    result.sort((a, b) => a.title.localeCompare(b.title));
-  } else if (sort === "desc") {
-    result.sort((a, b) => b.title.localeCompare(a.title));
-  }
+//service ENDPOINTS: GET /tasks -- GET /tasks?sort=asc|desc -- GET /tasks?search=title
+//gets tasks, sorts them by title A-Z or Z-A, searches tasks by title
+export const getAllTasks = async ({ search, sort } = {}) => {
+  let query = "SELECT * FROM tasks";
+  const params = [];
 
   if (search) {
-    const searchWord = search.toLowerCase();
-    result = result.filter((u) => u.title.toLowerCase().includes(searchWord));
+    query += " WHERE title LIKE ?";
+    params.push(`%${search}%`);
   }
 
-  return result;
+  if (sort === "asc") {
+    query += " ORDER BY title ASC";
+  } else if (sort === "desc") {
+    query += " ORDER BY title DESC";
+  }
+
+  const [rows] = await db.query(query, params);
+  return rows;
 };
 
+//service ENDPOINTS: POST /tasks
 //creates a new task
-export const createTasks = (data) => {
-  const task = {
-    id: taskCountId++,
-    title: data.title,
-    category: data.category,
-    done: data.done,
-    ownerName: data.ownerName,
-    conclusionDate: data.conclusionDate,
-  };
+export const createTasks = async (data) => {
+  const [queryResult] = await db.query(
+    "INSERT INTO tasks (title, category, user_id) VALUES (?, ?, ?)",
+    [data.title, data.category, data.userId],
+  );
 
-  tasks.push(task);
-  return task;
+  const [rows] = await db.query("SELECT * FROM tasks WHERE id = ?", 
+    [queryResult.insertId]
+  );
+
+  return rows[0]; //O [0] serve simplesmente para pegar o primeiro (e único) elemento do array, em vez de retornar um array com um objeto dentro.
+  //não faz sentido receber uma LISTA em um POST, que apenas cria um único registo
 };
 
-//update tasks title and/or pending status
-export const updateTasks = (taskId, data) => {
-  const task = tasks.find((u) => u.id == taskId);
-
-  if (!task) {
-    return { error: "Task not found" };
-  }
-
-  task.title = data.title ?? task.title;
-  task.done = data.done ?? task.done;
-
-  return task;
+//service ENDPOINTS: PUT /tasks/:id
+//update tasks title, category, pending status and task owner name
+export const updateTasks = async (taskId, data) => {
+  await db.query(
+    "UPDATE tasks SET title = ?, category = ?, done = ?, user_id = ? WHERE id = ?",
+    [data.title, data.category, data.done, data.userId, taskId],
+  );
+  const [rows] = await db.query("SELECT * FROM tasks WHERE id = ?", [taskId]);
+  return rows[0];
 };
 
+//service ENDPOINT: DELETE /tasks/:id
 //deletes a task
-export const deleteTasks = (taskId) => {
-  tasks = tasks.filter((u) => u.id != taskId);
+export const deleteTasks = async (taskId) => {
+  const [queryResult] = await db.query("DELETE FROM tasks WHERE id=?", [
+    taskId
+  ]);
+  return queryResult;
 };
 
+//service ENDPOINT: GET /tasks/stats
 //displays statistics of the tasks
-export const checkTaskStats = () => {
-  const total = tasks.length;
-  const pending = tasks.filter((t) => !t.done).length;
-  const done = tasks.filter((t) => t.done).length;
+export const getTaskStats = async () => {
+  const query = `
+    SELECT 
+      COUNT(*) AS total,
+      SUM(CASE WHEN done = 0 THEN 1 ELSE 0 END) AS pending,
+      SUM(CASE WHEN done = 1 THEN 1 ELSE 0 END) AS done
+    FROM tasks
+  `;
 
-  return {
-    total,
-    pending,
-    done,
-  };
+  const [rows] = await db.query(query);
+  return rows[0];
 };
+
 
 //task-tag association
-export const getTaskTag = () => {
-  return taskTags;
+export const getTaskTag = async () => {
+  const [queryResult] = await db.query("SELECT * FROM task_tags");
+  return queryResult;
 };
 
 //lists all tasks of a tag
-export const listTasksOfTag = (tagId) => {
-  const filteredTaskTags = taskTags.filter((tt) => tt.tagId == tagId); 
-  const taskIds = filteredTaskTags.map((tt) => tt.taskId);  
-  const result = tasks.filter((t) => taskIds.includes(t.id)); 
-  return result;
+export const listTasksOfTag = async (tagId) => {
+  const [tasksofTags] = await db.query(
+    "SELECT tasks.* FROM tasks JOIN task_tags ON tasks.id = task_tags.task_id WHERE task_tags.tag_id = ?",
+    [tagId],
+  );
+  return tasksofTags;
 };
 
 //associates a tag to a task
-export const postTaskTag = (taskId, tagId) => {
-  const task = tasks.find((t) => t.id == taskId);
-  if (!task) {
-    return { error: "Task not found" };
+export const postTaskTag = async (taskId, tagId) => {
+  const [task] = await db.query("SELECT id FROM tasks WHERE id = ?", [taskId]);
+  if (task.length === 0) {
+    throw new Error("Task not found");
   }
 
-  const tag = tags.find((t) => t.id == tagId);
-  if (!tag) {
-    return { error: "Tag not found." };
+  const [tag] = await db.query("SELECT id FROM tags WHERE id = ?", [tagId]);
+  if (tag.length === 0) {
+    throw new Error("Tag not found");
   }
 
-  const exists = taskTags.find(
-    (tg) => tg.taskId == taskId && tg.tagId == tagId,
+  const [exists] = await db.query(
+    "SELECT * FROM task_tags WHERE task_id = ? AND tag_id = ?",
+    [taskId, tagId],
   );
-  if (exists) {
-    return { error: "Task and tag are already associated." };
+  if (exists.length > 0) {
+    throw new Error("Task and tag are already associated");
   }
 
-  const taskTag = {
-    id: taskTagsId++,
+  const [result] = await db.query(
+    "INSERT INTO task_tags (task_id, tag_id) VALUES (?, ?)",
+    [taskId, tagId],
+  );
+
+  return {
+    id: result.insertId,
     taskId: parseInt(taskId),
     tagId: parseInt(tagId),
   };
-
-  taskTags.push(taskTag);
-  return taskTag;
 };
 
-//function to remove tags association to tags before deleting tags
-export const removeTaskTagsByTagId = (tagId) => {
-  taskTags = taskTags.filter((ta) => ta.tagId != tagId);
+//service ENDPOINTS: GET /users/:id/tasks
+//gets all tasks from a specific user
+export const getTasksByUser = async (userId) => {
+  const [rows] = await db.query("SELECT * FROM tasks WHERE user_id = ?", [userId]);
+  return rows;
+};
+
+//function to remove tag association to tasks before deleting tags
+//no controller needed because it is performed inside the deleteTag service
+export const removeTaskTagsByTagId = async (tagId) => {
+  const [result] = await db.query(
+    "DELETE FROM task_tags WHERE tag_id = ?",
+
+    [tagId],
+  );
+
+  return result;
 };

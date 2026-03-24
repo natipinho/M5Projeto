@@ -2,6 +2,9 @@
 import express from "express"
 import dotenv from "dotenv"
 
+//dotenv start
+dotenv.config();
+
 //routes import
 import taskRoutes from "./routes/taskRoutes.js"
 import userRoutes from "./routes/userRoutes.js"
@@ -10,9 +13,6 @@ import logger from "./middlewares/loggerMiddleware.js"
 
 //express start
 const app = express()
-
-//dotenv start
-dotenv.config();
 
 //express native middleware to parse JSON requests
 app.use(express.json())

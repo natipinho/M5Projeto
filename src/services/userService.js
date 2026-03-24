@@ -1,68 +1,96 @@
-export let users = [
-  { id: 1, name: "Alice Johnson", email: "alice.johnson@email.com", active: true},
-  { id: 2, name: "Bob Smith", email: "bob.smith@email.com", active: false },
-  { id: 3, name: "Carol White", email: "carol.white@email.com", active: true },
-  { id: 4, name: "David Brown", email: "david.brown@email.com", active: true },
-  { id: 5, name: "Eva Martinez", email: "eva.martinez@email.com", active: false },
-];
+//import database
+import db from "../db.js";
 
-//variable for automatic id increment
-let userCountId = 6;
-
-//gets users, sorts them A-Z or Z-A, searches users by 
-export const getAllUsers = ({ sort, search } = {}) => {
-  let result = [...users];
-
-  if (sort === "asc") {
-    result.sort((a, b) => a.name.localeCompare(b.name));
-  } else if (sort === "desc") {
-    result.sort((a, b) => b.name.localeCompare(a.name));
-  }
+//service ENDPOINTS: GET /users -- GET /users?sort=asc|desc -- GET /users?search=title
+//gets users, sorts them A-Z or Z-A, searches users by name
+export const getAllUsers = async ({ sort, search } = {}) => {
+  let query = "SELECT * FROM users";
+  const params = [];
 
   if (search) {
-    const searchWord = search.toLowerCase();
-    result = result.filter((u) => u.name.toLowerCase().includes(searchWord));
+    query += " WHERE name LIKE ?";
+    params.push(`%${search}%`);
   }
 
-  return result;
+  if (sort === "asc") {
+    query += " ORDER BY name ASC";
+  } else if (sort === "desc") {
+    query += " ORDER BY name DESC";
+  }
+
+  const [rows] = await db.query(query, params);
+  return rows;
 };
 
+//service ENDPOINTS: POST /users
 //creates new users
-export const createUsers = (data) => {
-  const user = {
-    id: userCountId++,
-    name: data.name,
-    email: data.email,
-    active: true,
-  };
-
-  users.push(user);
-  return user;
+export const createUsers = async (data) => {
+  const [queryResult] = await db.query(
+    "INSERT INTO users (name, email) VALUES (?, ?)",
+    [data.name, data.email],
+  );
+  const [rows] = await db.query("SELECT * FROM users WHERE id = ?", [
+    queryResult.insertId,
+  ]);
+  return rows[0];
 };
 
+//service ENDPOINTS: PUT /users/:id - PATCH /users/:id
+//I left PUT as required by the project, but I don't see the point
 //update users by name, email and/or active status
-export const updateUsers = (userId, data) => {
-  const user = users.find((u) => u.id == userId); // pode ser = req.user 
-  user.name = data.name ?? user.name;
-  user.email = data.email ?? user.email;
-  user.active = data.active ?? user.active;
+export const updateUsers = async (userId, data) => {
+  const fields = [];
+  const params = [];
 
-  return user;
-};
-
-//delete users
-export const deleteUsers = (userId) => {
-  users = users.filter((u) => u.id != userId);
-};
-
-//displays statistics of users
-export const checkUserStats = () => {
-  const total = users.length;
-  const active = users.filter (u => u.active).length;
-  const calculation = total > 0 ? (active/total)*100 : 0
-  return {
-    total,
-    active,
-    percentage: calculation
+  if (data.name !== undefined) {
+    fields.push("name = ?");
+    params.push(data.name);
   }
-}
+  if (data.email !== undefined) {
+    fields.push("email = ?");
+    params.push(data.email);
+  }
+  if (data.active !== undefined) {
+    fields.push("active = ?");
+    params.push(data.active);
+  }
+
+  if (fields.length === 0) {
+    throw new Error("No fields to update.");
+  }
+
+  params.push(userId);
+
+  await db.query(
+    `UPDATE users SET ${fields.join(", ")} WHERE id = ?`,
+    params
+  );
+
+  const [rows] = await db.query("SELECT * FROM users WHERE id = ?", [userId]);
+  return rows[0];
+};
+
+//service ENDPOINTS: DELETE /users/:id
+//delete users
+export const deleteUser = async (userId) => {
+  const [queryResult] = await db.query("DELETE FROM users WHERE id=?", [
+    userId,
+  ]);
+  return queryResult;
+};
+
+//service ENDPOINTS: GET /users/stats
+//displays statistics of the users
+export const checkUserStats = async () => {
+  const query = `
+    SELECT 
+      COUNT(*) AS total,
+      SUM(CASE WHEN active = 0 THEN 1 ELSE 0 END) AS inactive,
+      SUM(CASE WHEN active = 1 THEN 1 ELSE 0 END) AS active,
+      ROUND(SUM(CASE WHEN active = 1 THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(*), 0), 1) AS active_percent
+  FROM users
+      `;
+
+  const [rows] = await db.query(query);
+  return rows[0];
+};

@@ -1,7 +1,6 @@
 import mysql from "mysql2";
 
-
-export const db = mysql
+const db = mysql
 .createPool({
   host: "localhost",
   user: "root",          
@@ -9,3 +8,5 @@ export const db = mysql
   database: "api_project",
 })
 .promise();
+
+export default db;

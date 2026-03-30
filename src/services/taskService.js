@@ -34,8 +34,7 @@ export const createTasks = async (data) => {
     [queryResult.insertId]
   );
 
-  return rows[0]; //O [0] serve simplesmente para pegar o primeiro (e único) elemento do array, em vez de retornar um array com um objeto dentro.
-  //não faz sentido receber uma LISTA em um POST, que apenas cria um único registo
+  return rows[0];
 };
 
 //service ENDPOINTS: PUT /tasks/:id
@@ -89,6 +88,7 @@ export const listTasksOfTag = async (tagId) => {
   return tasksofTags;
 };
 
+
 //associates a tag to a task
 export const postTaskTag = async (taskId, tagId) => {
   const [task] = await db.query("SELECT id FROM tasks WHERE id = ?", [taskId]);
@@ -118,8 +118,9 @@ export const postTaskTag = async (taskId, tagId) => {
     id: result.insertId,
     taskId: parseInt(taskId),
     tagId: parseInt(tagId),
-  };
-};
+  };//TIPIFICAR
+}; // retornar um TIPO TASK reotrna um resultado consistente - API está sempre consistente 
+
 
 //service ENDPOINTS: GET /users/:id/tasks
 //gets all tasks from a specific user

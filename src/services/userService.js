@@ -36,7 +36,6 @@ export const createUsers = async (data) => {
 };
 
 //service ENDPOINTS: PUT /users/:id - PATCH /users/:id
-//I left PUT as required by the project, but I don't see the point
 //update users by name, email and/or active status
 export const updateUsers = async (userId, data) => {
   const fields = [];

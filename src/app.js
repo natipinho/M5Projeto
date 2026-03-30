@@ -1,6 +1,7 @@
 //express framework import
-import express from "express"
-import dotenv from "dotenv"
+import express from "express";
+import dotenv from "dotenv";
+import cors from "cors";
 
 //dotenv start
 dotenv.config();
@@ -13,6 +14,8 @@ import logger from "./middlewares/loggerMiddleware.js"
 
 //express start
 const app = express()
+
+app.use(cors());
 
 //express native middleware to parse JSON requests
 app.use(express.json())
